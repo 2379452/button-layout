@@ -43,13 +43,10 @@
 }
 
 /* ---------- 快捷回复栏的行 ---------- */
+/* 行容器直接复用酒馆自己的 .qr--buttons（JS 里创建时带上这个类），
+ * 这样按钮的颜色、边框、字号、hover 全部沿用原生规则，不会变样。
+ * 这里只补两条：清掉额外间距。 */
 #qr--bar > .bl-row.bl-row-qr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    width: 100%;
     margin: 0;
     padding: 0;
 }
@@ -91,7 +88,7 @@
     position: fixed;
     right: 12px;
     top: 64px;
-    z-index: 12000;
+    z-index: 30050;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -340,7 +337,7 @@
     left: 50%;
     top: 18px;
     transform: translateX(-50%);
-    z-index: 13000;
+    z-index: 30100;
     padding: 8px 14px;
     border-radius: 999px;
     background: rgba(14, 16, 24, 0.92);
@@ -372,7 +369,7 @@
 .bl-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 11999;
+    z-index: 30040;
     background: rgba(0, 0, 0, 0.42);
 }
 

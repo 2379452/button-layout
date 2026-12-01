@@ -1,5 +1,5 @@
 /**
- * 按钮排版台 · Button Layout Bench v1.1.0
+ * 按钮排版台 · Button Layout Bench v1.1.1
  *
  * 入口在「魔术棒 / 扩展菜单」里。管三样东西：
  *   1) 快捷回复栏 (#qr--bar)  —— 分行、排序、收纳隐藏
@@ -14,7 +14,8 @@
   'use strict';
 
   const EXT_ID = 'button-layout';
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
+  const LS_KEY = 'button-layout:config';
   const MENU_ENTRY_ID = 'bl-ext-menu-item';
   const ROW_ATTR = 'data-bl-row';
   const HIDDEN_CLS = 'bl-hidden';
@@ -39,7 +40,9 @@
       },
       newRow() {
         const el = document.createElement('div');
-        el.className = 'bl-row bl-row-qr';
+        // 带上 qr--buttons：酒馆给快捷回复按钮的样式全都挂在 #qr--bar > .qr--buttons 下面，
+        // 少了这层壳，按钮会丢颜色/边框/字号。
+        el.className = 'qr--buttons bl-row bl-row-qr';
         return el;
       },
     },
@@ -154,10 +157,19 @@
   function loadCfg() {
     const base = defaults();
     let saved = null;
+    // 本地存档优先：extension_settings 不一定有人帮我们触发保存，
+    // 但 localStorage 一定能活过刷新（这正是「每次打开都要重收一遍」的根因）。
     try {
-      saved = store()[EXT_ID];
+      saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
     } catch {
       saved = null;
+    }
+    if (!saved) {
+      try {
+        saved = store()[EXT_ID] ?? null;
+      } catch {
+        saved = null;
+      }
     }
     if (saved && typeof saved === 'object') {
       base.enabled = saved.enabled !== false;
@@ -180,15 +192,38 @@
     return base;
   }
 
+  let stSave = null;
+
+  /** 酒馆的设置保存函数藏在模块里，用动态 import 拿一次；拿不到就只靠本地存档 */
+  function resolveStSave() {
+    if (stSave) return;
+    import('/scripts/extensions.js')
+      .then((mod) => {
+        if (typeof mod?.saveSettingsDebounced === 'function') stSave = mod.saveSettingsDebounced;
+      })
+      .catch(() => {
+        /* 标准酒馆以外（比如测试页）拿不到，忽略 */
+      });
+  }
+
   function save() {
     store()[EXT_ID] = cfg;
     try {
+      localStorage.setItem(LS_KEY, JSON.stringify(cfg));
+    } catch (err) {
+      warn('写本地存档失败：', err);
+    }
+    try {
+      if (typeof stSave === 'function') {
+        stSave();
+        return;
+      }
       const ctx = getCtx();
       if (typeof ctx?.saveSettingsDebounced === 'function') ctx.saveSettingsDebounced();
       else if (typeof window.saveSettingsDebounced === 'function') window.saveSettingsDebounced();
       else if (typeof ctx?.saveSettings === 'function') ctx.saveSettings();
     } catch (err) {
-      warn('保存设置失败：', err);
+      warn('写酒馆设置失败：', err);
     }
   }
 
@@ -641,12 +676,29 @@
   }
 
   function closeExtensionMenu() {
-    try {
-      document.querySelector('#extensionsMenuButton')?.click();
-    } catch {
-      /* noop */
-    }
-    document.querySelector('#extensionsMenu')?.classList.remove('open', 'show');
+    const menu = document.querySelector('#extensionsMenu');
+    if (!menu) return;
+    // 不去点魔法棒：酒馆在 pointerdown 阶段已经把菜单收了，我们再点一下反而会把它重新打开。
+    menu.classList.remove('open', 'show');
+    menu.style.display = 'none';
+    menu.setAttribute('aria-hidden', 'true');
+  }
+
+  /** 我们是用内联 display:none 收的菜单，下次用户点魔法棒时要把它让回来，否则菜单再也打不开 */
+  function watchWandButton() {
+    document.addEventListener(
+      'click',
+      (ev) => {
+        const target = ev.target instanceof Element ? ev.target.closest('#extensionsMenuButton') : null;
+        if (!target) return;
+        const menu = document.querySelector('#extensionsMenu');
+        if (menu && menu.style.display === 'none') {
+          menu.style.display = '';
+          menu.setAttribute('aria-hidden', 'false');
+        }
+      },
+      true,
+    );
   }
 
   function buildPanel() {
@@ -896,6 +948,12 @@
         h('span', 'bl-stat', (got?.items.length ?? 0) + ' 个按钮 · 收纳 ' + conf.hidden.length + ' 个'),
       );
     }
+    const saveBtn = h('button', 'bl-btn', '💾 保存');
+    saveBtn.type = 'button';
+    saveBtn.dataset.blAct = 'save';
+    saveBtn.title = '把当前规则存到本设备（改动本来就会自动存，这里是手动兜底）';
+    foot.append(saveBtn);
+
     const resetAllBtn = h('button', 'bl-btn bl-btn-danger', '全部还原');
     resetAllBtn.type = 'button';
     resetAllBtn.dataset.blAct = 'reset-all';
@@ -934,6 +992,11 @@
     if (act === 'merge') return mergeAll();
     if (act === 'reset') return resetCurrent();
     if (act === 'reset-all') return resetAll();
+    if (act === 'save') {
+      save();
+      toast('已保存到本设备');
+      return;
+    }
     if (act === 'scan-balls') {
       renderPanel();
       return toast('扫到 ' + ballCache.length + ' 个悬浮球');
@@ -964,6 +1027,7 @@
     panel.hidden = !next;
     if (backdrop) backdrop.hidden = !next;
     if (next) {
+      closeExtensionMenu();
       activeTab = TABS.some((t) => t.id === cfg.panel.tab) ? cfg.panel.tab : 'qr';
       if (activeTab !== 'balls') ensureRows(activeTab);
       renderPanel();
@@ -1031,6 +1095,8 @@
 
   function boot() {
     cfg = loadCfg();
+    resolveStSave();
+    watchWandButton();
     activeTab = TABS.some((t) => t.id === cfg.panel.tab) ? cfg.panel.tab : 'qr';
     ensureMenuEntry();
     watch();
@@ -1043,6 +1109,7 @@
     open: () => togglePanel(true),
     close: () => togglePanel(false),
     apply: applyAll,
+    save,
     getConfig: () => cfg,
     snapshot(id) {
       const got = collect(TARGETS[id]);
