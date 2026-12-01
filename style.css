@@ -42,46 +42,36 @@
     opacity: 1;
 }
 
-/* ---------- 快捷回复栏的行 ---------- */
-/* 行容器直接复用酒馆自己的 .qr--buttons（JS 里创建时带上这个类），
- * 这样按钮的颜色、边框、字号、hover 全部沿用原生规则，不会变样。
- * 这里只补两条：清掉额外间距。 */
-#qr--bar > .bl-row.bl-row-qr {
-    margin: 0;
-    padding: 0;
+/* ---------- 快捷回复栏的分行 ----------
+ * 不搬动任何按钮！只把 #qr--bar 变成可换行的 flex，再让各脚本自己的
+ * .qr--buttons 变成 display:contents（把自己"拆掉"，里面的按钮直接成为栏的 flex 项），
+ * 然后用 flex order 排序、用 .bl-break 占位强制换行。
+ * 按钮始终留在原容器里 —— 酒馆助手按"清空自己的容器"来销毁按钮，
+ * 节点一旦被搬走就会变成关不掉的幽灵按钮。 */
+#qr--bar.bl-qr-layout {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 4px;
 }
 
-/* 被搬空的原始分组容器不要再占一条线 */
-#qr--bar > .qr--buttons:empty {
+#qr--bar.bl-qr-layout > .qr--buttons {
+    display: contents;
+}
+
+#qr--bar.bl-qr-layout > .qr--buttons:empty {
     display: none !important;
 }
 
-/* ---------- 魔杖菜单的行 ---------- */
-#extensionsMenu > .bl-row.bl-row-menu {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px;
+#qr--bar.bl-qr-layout > .bl-break {
+    flex: 0 0 100%;
     width: 100%;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
 }
 
-#extensionsMenu > .bl-row.bl-row-menu > * {
-    flex: 0 0 auto;
-    padding: 5px;
-    display: flex;
-    align-items: baseline;
-    column-gap: 8px;
-    color: var(--SmartThemeBodyColor, #eaeaf2);
-    border-radius: 6px;
-    cursor: pointer;
-    opacity: 0.6;
-    transition: opacity 120ms ease, background-color 120ms ease;
-}
-
-#extensionsMenu > .bl-row.bl-row-menu > *:hover {
-    opacity: 1;
-    background-color: rgba(255, 255, 255, 0.08);
-}
+/* 魔杖菜单只做收纳（display:none），不改结构、不动样式 */
 
 /* ---------- 面板 ---------- */
 .bl-panel {

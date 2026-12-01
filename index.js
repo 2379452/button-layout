@@ -1,5 +1,5 @@
 /**
- * 按钮排版台 · Button Layout Bench v1.1.1
+ * 按钮排版台 · Button Layout Bench v1.2.0
  *
  * 入口在「魔术棒 / 扩展菜单」里。管三样东西：
  *   1) 快捷回复栏 (#qr--bar)  —— 分行、排序、收纳隐藏
@@ -14,14 +14,11 @@
   'use strict';
 
   const EXT_ID = 'button-layout';
-  const VERSION = '1.1.1';
+  const VERSION = '1.2.0';
   const LS_KEY = 'button-layout:config';
   const MENU_ENTRY_ID = 'bl-ext-menu-item';
-  const ROW_ATTR = 'data-bl-row';
   const HIDDEN_CLS = 'bl-hidden';
   const BALL_HIDDEN_CLS = 'bl-ball-hidden';
-  const SEP = '\u0001';
-  const ROWSEP = '\u0002';
 
   const log = (...args) => console.debug('[按钮排版台]', ...args);
   const warn = (...args) => console.warn('[按钮排版台]', ...args);
@@ -37,13 +34,6 @@
       root: () => document.querySelector('#qr--bar'),
       items(root) {
         return Array.from(root.querySelectorAll('.qr--button'));
-      },
-      newRow() {
-        const el = document.createElement('div');
-        // 带上 qr--buttons：酒馆给快捷回复按钮的样式全都挂在 #qr--bar > .qr--buttons 下面，
-        // 少了这层壳，按钮会丢颜色/边框/字号。
-        el.className = 'qr--buttons bl-row bl-row-qr';
-        return el;
       },
     },
     menu: {
@@ -67,12 +57,6 @@
           out.push(child);
         }
         return out;
-      },
-      newRow() {
-        const el = document.createElement('div');
-        el.className = 'extension_container bl-row bl-row-menu';
-        el.style.display = 'flex';
-        return el;
       },
     },
   };
@@ -287,39 +271,31 @@
     for (const el of items) el.classList.toggle(cls, set.has(keyOf(el)));
   }
 
-  function renderRows(target, root, rows) {
-    const rowEls = [];
-    for (let i = 0; i < rows.length; i += 1) {
-      let el = root.querySelector(':scope > .bl-row[' + ROW_ATTR + '="' + i + '"]');
-      if (!el) {
-        el = target.newRow();
-        el.setAttribute(ROW_ATTR, String(i));
+  function applyQrOrder(root, items, conf) {
+    // 先清掉上一次的排布痕迹
+    for (const el of root.querySelectorAll(':scope > .bl-break')) el.remove();
+
+    if (!conf.rows.length) {
+      root.classList.remove('bl-qr-layout');
+      for (const el of items) el.style.removeProperty('order');
+      return;
+    }
+
+    const rows = buildRows(items, conf);
+    root.classList.add('bl-qr-layout');
+
+    // 只改 flex order + 插断行占位，绝不把按钮搬出它自己的容器：
+    // 酒馆助手按"清空自己的子容器"来销毁按钮，节点被搬走就会变成关不掉的幽灵按钮。
+    let seq = 0;
+    rows.forEach((row, r) => {
+      for (const el of row) el.style.order = String(seq++);
+      if (r < rows.length - 1) {
+        const br = document.createElement('div');
+        br.className = 'bl-break';
+        br.style.order = String(seq++);
+        root.append(br);
       }
-      rowEls.push(el);
-    }
-
-    const currentRows = Array.from(root.querySelectorAll(':scope > .bl-row'));
-    const desired = rows.map((row) => row.map(keyOf).join(SEP)).join(ROWSEP);
-    const current = currentRows.map((row) => Array.from(row.children).map(keyOf).join(SEP)).join(ROWSEP);
-    if (desired === current && currentRows.length === rowEls.length) return;
-
-    rowEls.forEach((el) => root.appendChild(el));
-    rowEls.forEach((el) => el.replaceChildren());
-    rows.forEach((row, i) => {
-      for (const item of row) rowEls[i].appendChild(item);
     });
-    currentRows.forEach((el) => {
-      if (!rowEls.includes(el)) el.remove();
-    });
-  }
-
-  function unmountRows(root) {
-    const rows = Array.from(root.querySelectorAll(':scope > .bl-row'));
-    if (!rows.length) return;
-    for (const row of rows) {
-      while (row.firstChild) root.insertBefore(row.firstChild, row);
-      row.remove();
-    }
   }
 
   function applyTarget(target) {
@@ -328,12 +304,7 @@
     const { root, items } = got;
     const conf = cfg.containers[target.id];
     applyHidden(items, conf.hidden, HIDDEN_CLS);
-    // 魔杖菜单不参与分行：把它里面的自建行拆掉，恢复原生一列
-    if (!target.layout || !conf.rows.length) {
-      unmountRows(root);
-      return;
-    }
-    renderRows(target, root, buildRows(items, conf));
+    if (target.id === 'qr') applyQrOrder(root, items, conf);
   }
 
   /* ============================== 悬浮球 ============================== */
@@ -678,27 +649,13 @@
   function closeExtensionMenu() {
     const menu = document.querySelector('#extensionsMenu');
     if (!menu) return;
-    // 不去点魔法棒：酒馆在 pointerdown 阶段已经把菜单收了，我们再点一下反而会把它重新打开。
+    // popup-menu.js 判断开/关的唯一依据就是 menu.style.display 是不是 'none'，
+    // 所以关菜单只要写成 'none' 就够了——这正好等于它自己的"已关闭"状态，
+    // 下次点魔法棒它会读到 none、判定为"要打开"，照常展开。
+    // 千万别在这里做"点魔法棒时再恢复 display"的事：那一下会在它的判断之前把状态改掉。
     menu.classList.remove('open', 'show');
     menu.style.display = 'none';
     menu.setAttribute('aria-hidden', 'true');
-  }
-
-  /** 我们是用内联 display:none 收的菜单，下次用户点魔法棒时要把它让回来，否则菜单再也打不开 */
-  function watchWandButton() {
-    document.addEventListener(
-      'click',
-      (ev) => {
-        const target = ev.target instanceof Element ? ev.target.closest('#extensionsMenuButton') : null;
-        if (!target) return;
-        const menu = document.querySelector('#extensionsMenu');
-        if (menu && menu.style.display === 'none') {
-          menu.style.display = '';
-          menu.setAttribute('aria-hidden', 'false');
-        }
-      },
-      true,
-    );
   }
 
   function buildPanel() {
@@ -1096,7 +1053,6 @@
   function boot() {
     cfg = loadCfg();
     resolveStSave();
-    watchWandButton();
     activeTab = TABS.some((t) => t.id === cfg.panel.tab) ? cfg.panel.tab : 'qr';
     ensureMenuEntry();
     watch();
