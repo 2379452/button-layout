@@ -1,0 +1,11 @@
+{
+    "display_name": "按钮排版台",
+    "loading_order": 210,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "DSH",
+    "version": "1.0.0",
+    "homePage": ""
+}

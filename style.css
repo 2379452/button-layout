@@ -1,0 +1,455 @@
+/* 按钮排版台 · style.css
+ * 只做两件事：给自建的行容器上样式（借酒馆主题变量）、给排版面板上样式。
+ * 不动任何别人的按钮外观。
+ */
+
+/* ---------- 隐藏 ---------- */
+.bl-hidden {
+    display: none !important;
+}
+
+/* 悬浮球收纳：用 visibility 而不是 display，
+ * 保住它的盒子和坐标——很多悬浮球的面板是靠 getBoundingClientRect() 定位的。 */
+.bl-ball-hidden {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+.bl-item-icon {
+    flex: 0 0 auto;
+    width: 18px;
+    text-align: center;
+    opacity: 0.85;
+}
+
+.bl-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
+    font-size: 11.5px;
+    opacity: 0.75;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.bl-check input {
+    margin: 0;
+    cursor: pointer;
+}
+
+.bl-check:hover {
+    opacity: 1;
+}
+
+/* ---------- 快捷回复栏的行 ---------- */
+#qr--bar > .bl-row.bl-row-qr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+/* 被搬空的原始分组容器不要再占一条线 */
+#qr--bar > .qr--buttons:empty {
+    display: none !important;
+}
+
+/* ---------- 魔杖菜单的行 ---------- */
+#extensionsMenu > .bl-row.bl-row-menu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+}
+
+#extensionsMenu > .bl-row.bl-row-menu > * {
+    flex: 0 0 auto;
+    padding: 5px;
+    display: flex;
+    align-items: baseline;
+    column-gap: 8px;
+    color: var(--SmartThemeBodyColor, #eaeaf2);
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 120ms ease, background-color 120ms ease;
+}
+
+#extensionsMenu > .bl-row.bl-row-menu > *:hover {
+    opacity: 1;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- 面板 ---------- */
+.bl-panel {
+    position: fixed;
+    right: 12px;
+    top: 64px;
+    z-index: 12000;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 380px;
+    max-width: calc(100vw - 24px);
+    max-height: min(78vh, 720px);
+    border-radius: 16px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    background: var(--SmartThemeBlurTintColor, rgba(24, 26, 34, 0.92));
+    color: var(--SmartThemeBodyColor, #eaeaf2);
+    font-size: 13px;
+    line-height: 1.45;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(14px) saturate(1.1);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.bl-panel[hidden] {
+    display: none !important;
+}
+
+.bl-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px 8px;
+}
+
+.bl-title {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.bl-ver {
+    font-size: 11px;
+    opacity: 0.45;
+}
+
+.bl-head .bl-icon-btn {
+    margin-left: auto;
+}
+
+.bl-icon-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.bl-icon-btn:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.bl-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 12px 8px;
+}
+
+.bl-tab {
+    flex: 1 1 auto;
+    padding: 7px 8px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.05);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.bl-tab:hover {
+    opacity: 1;
+}
+
+.bl-tab.is-active {
+    opacity: 1;
+    border-color: var(--SmartThemeQuoteColor, #7aa2ff);
+    background: rgba(122, 162, 255, 0.16);
+}
+
+.bl-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 12px 8px;
+}
+
+.bl-btn {
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.16));
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.bl-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.bl-btn-danger {
+    color: #ff9a9a;
+    border-color: rgba(255, 154, 154, 0.35);
+    margin-left: auto;
+}
+
+.bl-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+}
+
+.bl-empty {
+    margin: 12px 4px;
+    opacity: 0.6;
+}
+
+.bl-rowbox {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 6px;
+}
+
+.bl-rowhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 4px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    opacity: 0.55;
+}
+
+.bl-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 8px;
+}
+
+.bl-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.bl-item-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bl-item.is-hidden .bl-item-label {
+    opacity: 0.4;
+    text-decoration: line-through;
+}
+
+.bl-item.is-missing .bl-item-label {
+    color: #ffb648;
+    opacity: 0.8;
+}
+
+.bl-ops {
+    display: flex;
+    gap: 2px;
+    flex: 0 0 auto;
+}
+
+.bl-op {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0.55;
+}
+
+.bl-op:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.bl-op-wide {
+    width: auto !important;
+    height: 22px;
+    padding: 0 10px;
+    font-size: 11px;
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+.bl-rowtail {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 4px;
+}
+
+.bl-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 11.5px;
+    opacity: 0.75;
+}
+
+.bl-hint {
+    flex: 1 1 100%;
+    opacity: 0.7;
+}
+
+.bl-stat {
+    opacity: 0.6;
+}
+
+/* ---------- 提示 ---------- */
+.bl-toast {
+    position: fixed;
+    left: 50%;
+    top: 18px;
+    transform: translateX(-50%);
+    z-index: 13000;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(14, 16, 24, 0.92);
+    color: #fff;
+    font-size: 12px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+    transition: opacity 400ms ease, transform 400ms ease;
+}
+
+.bl-toast.is-out {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px);
+}
+
+/* 手机端：按钮去掉 300ms 点击延迟，提示避开刘海 */
+@media (max-width: 640px) {
+    .bl-panel button,
+    .bl-check,
+    .bl-tab {
+        touch-action: manipulation;
+    }
+
+    .bl-toast {
+        top: calc(8px + env(safe-area-inset-top, 0px));
+    }
+}
+
+/* ---------- 遮罩 ---------- */
+.bl-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 11999;
+    background: rgba(0, 0, 0, 0.42);
+}
+
+.bl-backdrop[hidden] {
+    display: none !important;
+}
+
+/* 桌面端不需要遮罩，面板本来就悬浮在右侧 */
+@media (min-width: 641px) {
+    .bl-backdrop {
+        display: none;
+    }
+}
+
+/* ---------- 手机端 ---------- */
+@media (max-width: 640px) {
+    .bl-panel {
+        left: 8px;
+        right: 8px;
+        top: auto;
+        bottom: 0;
+        width: auto;
+        max-height: 82dvh;
+        border-radius: 18px 18px 0 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .bl-list {
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+    }
+
+    .bl-tab {
+        min-height: 42px;
+        font-size: 13px;
+    }
+
+    .bl-btn {
+        min-height: 40px;
+        font-size: 13px;
+    }
+
+    .bl-item {
+        min-height: 46px;
+        padding: 6px;
+    }
+
+    .bl-op {
+        width: 36px;
+        height: 36px;
+        font-size: 14px;
+    }
+
+    .bl-op-wide {
+        height: 34px;
+        font-size: 12px;
+    }
+
+    .bl-check {
+        padding: 0 8px;
+        font-size: 12.5px;
+    }
+
+    .bl-check input {
+        width: 18px;
+        height: 18px;
+    }
+
+    .bl-foot {
+        padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bl-panel,
+    .bl-toast,
+    #extensionsMenu > .bl-row.bl-row-menu > * {
+        transition: none !important;
+    }
+}
