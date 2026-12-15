@@ -4,7 +4,7 @@
 
 | 地方 | 能做的 | 不能做的 |
 | --- | --- | --- |
-| **快捷回复栏** `#qr--bar` | 分行、排序、逐个收纳、悬停时显示 | 改按钮自己的功能 |
+| **快捷回复栏** `#qr--bar` | 分行、排序、逐个收纳、悬停时显示（固定 / 自动高度） | 改按钮自己的功能 |
 | **魔杖菜单** `#extensionsMenu` | 逐个收纳（保持原生一列，不分行） | 分行 / 排序 |
 | **悬浮球** | 自动发现页面上固定悬浮的小球，逐个收纳或放回 | 把按钮塞进悬浮球里 |
 
@@ -44,11 +44,12 @@
 
 ### 快捷回复栏悬停显示
 
-在「快捷回复栏」标签页勾选 **「快捷回复栏：悬停时显示」**：
+在「快捷回复栏」标签页勾选 **「快捷回复栏：悬停时显示」**。折叠和展开方式与毛球点心铺（Acsus-Paws-Puffs）的快捷回复隐藏保持一致：
 
-- 平时收起 `#qr--bar`，鼠标移到输入区（或点输入框、让输入框获得焦点）时展开；
-- 手机端点输入框同样会展开；
-- 开关存在 `button-layout:config` 的 `qrHoverShow` 里，刷新后保留；
+- 平时 `#qr--bar` 高度收到 `0.1px`（过渡 0.5 秒），鼠标移到输入区（`#send_form:hover`）时展开；空栏自动隐藏；
+- 展开高度默认 `30px`。勾选「固定展开高度」后可用滑块在 20–60px 间调整；勾选「自动高度」则按内容撑开（适合多行排版）。固定高度与自动高度互斥；
+- 开关存在 `button-layout:config` 的 `qrHoverShow` / `qrHeightEnabled` / `qrHeight` / `qrHeightAuto` 里，刷新后保留；
+- 纯 hover 触发，不靠聚焦输入框或其它容器展开；触屏设备不会获得 hover；
 - 和 QR 助手的「按钮自动折叠」是同类效果，建议二选一。
 
 ### 魔杖菜单（只收纳）
@@ -110,7 +111,7 @@
 - **认领以「同一容器内」为准**：两个脚本都叫「重跑工作流」时，按出现顺序一一对应。
 - **悬浮球靠 `id/class/text` 认领**，元素被销毁重建后如果 class 全变了，可能认不回来，重新勾一次即可。
 - 规则存在本设备 `localStorage['button-layout:config']`（同时同步 `extension_settings`），跟着酒馆设置走。
-- **悬停显示只加一个 body class**（`bl-qr-hover-show`）：CSS 收起 `#qr--bar`，悬停 `#send_form` / `#form_sheld` 或聚焦输入框时展开；不删除按钮，也不改排版规则。
+- **悬停显示只加 body class**（`bl-qr-hover-show`，自动高度再加 `bl-qr-height-auto`）：CSS 把 `#qr--bar` 高度收到 `0.1px`，悬停 `#send_form` 时按 `--bl-qr-height` 展开；不删除按钮，也不改排版规则。
 
 ---
 
@@ -136,13 +137,19 @@ ButtonLayout.setQrHoverShow(true);   // 快捷回复栏：悬停时显示（fals
 | `manifest.json` | 酒馆扩展清单 |
 | `index.js` | 全部逻辑（无依赖，IIFE） |
 | `style.css` | 主题跟随 `--SmartTheme*`，含手机端样式 |
-| `demo.html` | 本地测试页（模拟快捷回复栏 / 魔杖菜单 / 悬浮球 + 30 多条断言） |
+| `demo.html` | 本地测试页（模拟快捷回复栏 / 魔杖菜单 / 悬浮球 + 约 40 条断言） |
 
 `demo.html` 可以直接用浏览器打开，断言结果会打在页面上；也可以用无头 Chrome 跑。
 
 ---
 
 ## 变更记录
+
+### v1.3.1
+
+- 快捷回复栏的悬停与折叠改用与毛球点心铺（Acsus-Paws-Puffs）相同的方式：`height: 0.1px` + `transition: all 0.5s ease`，`#send_form:hover` 时展开，空栏隐藏；
+- 新增「固定展开高度」（20–60px，默认 30px）和「自动高度」选项，两者互斥；
+- 不再用 `focus-within` 或 `#form_sheld` 触发，改为纯 hover；`demo.html` 断言同步更新。
 
 ### v1.3.0
 

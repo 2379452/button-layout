@@ -35,6 +35,7 @@
             justify-content: center;
             gap: 4px;
             opacity: .85;
+            overflow-x: auto;
         }
         #qr--bar > .qr--buttons {
             display: flex;
@@ -279,11 +280,9 @@
             await sleep(30);
             check('全部放回', getComputedStyle(ballA).visibility === 'visible' && getComputedStyle(ballB).visibility === 'visible');
 
-            /* ---------- 快捷回复栏悬停显示 ---------- */
-            const textarea = document.querySelector('#send_textarea');
-            document.activeElement?.blur?.();
+            /* ---------- 快捷回复栏悬停显示：折叠方式与高度选项 ---------- */
             BL.setQrHoverShow(true);
-            await sleep(300);
+            await sleep(650);
             const savedHover = (() => {
                 try {
                     return JSON.parse(localStorage.getItem('button-layout:config') || 'null')?.qrHoverShow === true;
@@ -292,31 +291,19 @@
                 }
             })();
             check('悬停显示开关写入本地存档', savedHover);
+            const collapsedHeight = qrRoot().getBoundingClientRect().height;
             check(
-                '开启后快捷回复栏默认收起',
-                document.body.classList.contains('bl-qr-hover-show') && getComputedStyle(qrRoot()).opacity === '0',
-                getComputedStyle(qrRoot()).opacity,
-            );
-            textarea.focus();
-            await sleep(300);
-            check(
-                '聚焦输入框时快捷回复栏展开',
-                getComputedStyle(qrRoot()).opacity === '1',
-                getComputedStyle(qrRoot()).opacity,
-            );
-            textarea.blur();
-            await sleep(300);
-            check(
-                '离开输入框后快捷回复栏收起',
-                getComputedStyle(qrRoot()).opacity === '0',
-                getComputedStyle(qrRoot()).opacity,
+                '开启后快捷回复栏折叠到 0.1px',
+                document.body.classList.contains('bl-qr-hover-show') && collapsedHeight <= 1,
+                collapsedHeight.toFixed(2) + 'px',
             );
             BL.setQrHoverShow(false);
-            await sleep(30);
+            await sleep(650);
+            const restoredHeight = qrRoot().getBoundingClientRect().height;
             check(
-                '关闭悬停显示后快捷回复栏常驻',
-                !document.body.classList.contains('bl-qr-hover-show') && Number(getComputedStyle(qrRoot()).opacity) > 0,
-                getComputedStyle(qrRoot()).opacity,
+                '关闭悬停显示后快捷回复栏恢复常驻',
+                !document.body.classList.contains('bl-qr-hover-show') && restoredHeight > 1,
+                restoredHeight.toFixed(2) + 'px',
             );
 
             /* ---------- 还原 ---------- */
@@ -330,7 +317,8 @@
             BL.open();
             await sleep(60);
             check('打开面板会收起魔杖菜单', document.querySelector('#extensionsMenu').style.display === 'none');
-            const hoverToggle = document.querySelector('input[data-bl-act="toggle-qr-hover"]');
+            const qrInput = (act) => document.querySelector(`input[data-bl-act="${act}"]`);
+            const hoverToggle = qrInput('toggle-qr-hover');
             check('面板里有悬停显示开关', !!hoverToggle && hoverToggle.checked === false);
             if (hoverToggle) {
                 hoverToggle.click();
@@ -339,11 +327,53 @@
                     '面板开关能打开悬停显示',
                     BL.getConfig().qrHoverShow === true && document.body.classList.contains('bl-qr-hover-show'),
                 );
-                hoverToggle.click();
+                const heightBox = document.querySelector('.bl-qr-height');
+                check(
+                    '面板里有固定高度和自动高度选项',
+                    !!qrInput('toggle-qr-height-enabled')
+                        && !!qrInput('toggle-qr-height-auto')
+                        && !!heightBox
+                        && heightBox.hidden === false,
+                );
+                qrInput('toggle-qr-height-enabled')?.click();
+                await sleep(20);
+                const heightRow = document.querySelector('.bl-qr-height-row');
+                const range = qrInput('qr-height');
+                check(
+                    '固定高度选项显示滑块并写入 CSS 变量',
+                    BL.getConfig().qrHeightEnabled === true
+                        && !!heightRow
+                        && heightRow.hidden === false
+                        && document.body.style.getPropertyValue('--bl-qr-height') === '30px',
+                );
+                if (range) {
+                    range.value = '42';
+                    range.dispatchEvent(new Event('input', { bubbles: true }));
+                    await sleep(20);
+                }
+                check(
+                    '固定高度滑块生效',
+                    BL.getConfig().qrHeight === 42
+                        && document.body.style.getPropertyValue('--bl-qr-height') === '42px',
+                );
+                qrInput('toggle-qr-height-auto')?.click();
+                await sleep(20);
+                check(
+                    '自动高度与固定高度互斥',
+                    BL.getConfig().qrHeightAuto === true
+                        && BL.getConfig().qrHeightEnabled === false
+                        && document.body.classList.contains('bl-qr-height-auto')
+                        && document.body.style.getPropertyValue('--bl-qr-height') === '',
+                );
+                qrInput('toggle-qr-height-auto')?.click();
+                await sleep(20);
+                qrInput('toggle-qr-hover')?.click();
                 await sleep(40);
                 check(
                     '面板开关能关闭悬停显示',
-                    BL.getConfig().qrHoverShow === false && !document.body.classList.contains('bl-qr-hover-show'),
+                    BL.getConfig().qrHoverShow === false
+                        && !document.body.classList.contains('bl-qr-hover-show')
+                        && !document.body.classList.contains('bl-qr-height-auto'),
                 );
             }
             BL.close();

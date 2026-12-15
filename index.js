@@ -1,5 +1,5 @@
 /**
- * 按钮排版台 · Button Layout Bench v1.3.0
+ * 按钮排版台 · Button Layout Bench v1.3.1
  *
  * 入口在「魔术棒 / 扩展菜单」里。管三样东西：
  *   1) 快捷回复栏 (#qr--bar)  —— 分行、排序、收纳隐藏、悬停显示
@@ -14,12 +14,13 @@
   'use strict';
 
   const EXT_ID = 'button-layout';
-  const VERSION = '1.3.0';
+  const VERSION = '1.3.1';
   const LS_KEY = 'button-layout:config';
   const MENU_ENTRY_ID = 'bl-ext-menu-item';
   const HIDDEN_CLS = 'bl-hidden';
   const BALL_HIDDEN_CLS = 'bl-ball-hidden';
   const QR_HOVER_CLASS = 'bl-qr-hover-show';
+  const QR_HEIGHT_AUTO_CLASS = 'bl-qr-height-auto';
 
   const log = (...args) => console.debug('[按钮排版台]', ...args);
   const warn = (...args) => console.warn('[按钮排版台]', ...args);
@@ -108,6 +109,9 @@
       },
       balls: { hidden: [] },
       qrHoverShow: false,
+      qrHeightEnabled: false,
+      qrHeight: 30,
+      qrHeightAuto: false,
       panel: { tab: 'qr' },
     };
   }
@@ -140,6 +144,13 @@
     return Array.isArray(raw) ? raw.filter((k) => typeof k === 'string' && k).map(String) : [];
   }
 
+  function qrHeightValue(value) {
+    if (value === null || value === undefined || value === '') return 30;
+    const number = Number(value);
+    if (!Number.isFinite(number)) return 30;
+    return Math.min(60, Math.max(20, Math.round(number)));
+  }
+
   function loadCfg() {
     const base = defaults();
     let saved = null;
@@ -167,6 +178,10 @@
       }
       if (saved.balls) base.balls.hidden = stringList(saved.balls.hidden);
       base.qrHoverShow = saved.qrHoverShow === true;
+      base.qrHeightEnabled = saved.qrHeightEnabled === true;
+      base.qrHeight = qrHeightValue(saved.qrHeight);
+      base.qrHeightAuto = saved.qrHeightAuto === true;
+      if (base.qrHeightAuto) base.qrHeightEnabled = false;
       if (saved.panel?.tab === 'menu' || saved.panel?.tab === 'qr' || saved.panel?.tab === 'balls') {
         base.panel.tab = saved.panel.tab;
       }
@@ -498,7 +513,16 @@
   /* ============================== 应用 ============================== */
 
   function applyQrHoverShow() {
-    document.body?.classList.toggle(QR_HOVER_CLASS, !!(cfg && cfg.enabled && cfg.qrHoverShow));
+    const body = document.body;
+    if (!body) return;
+    const on = !!(cfg && cfg.enabled && cfg.qrHoverShow);
+    body.classList.toggle(QR_HOVER_CLASS, on);
+    body.classList.toggle(QR_HEIGHT_AUTO_CLASS, !!(on && cfg.qrHeightAuto));
+    if (on && cfg.qrHeightEnabled) {
+      body.style.setProperty('--bl-qr-height', `${qrHeightValue(cfg.qrHeight)}px`);
+    } else {
+      body.style.removeProperty('--bl-qr-height');
+    }
   }
 
   function applyAll() {
@@ -706,6 +730,7 @@
     panel.append(h('footer', 'bl-foot'));
 
     panel.addEventListener('click', onPanelClick);
+    panel.addEventListener('input', onPanelInput);
     backdrop.addEventListener('click', () => togglePanel(false));
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape' && panel && !panel.hidden) togglePanel(false);
@@ -777,14 +802,72 @@
     const label = h('label', 'bl-option');
     const cb = document.createElement('input');
     cb.type = 'checkbox';
-    cb.checked = !!cfg.qrHoverShow;
     cb.dataset.blAct = 'toggle-qr-hover';
-    cb.title = '快捷回复栏平时收起，悬停输入区或聚焦输入框时展开';
+    cb.title = '快捷回复栏平时收起，鼠标移到输入区时展开';
     label.append(cb, h('span', '', '快捷回复栏：悬停时显示'));
+
+    const sub = h('div', 'bl-qr-height');
+    const toggles = h('div', 'bl-qr-height-toggles');
+
+    const fixedLabel = h('label', 'bl-option');
+    const fixedCb = document.createElement('input');
+    fixedCb.type = 'checkbox';
+    fixedCb.dataset.blAct = 'toggle-qr-height-enabled';
+    fixedCb.title = '勾选后可用滑块指定展开高度；不勾选时默认 30px';
+    fixedLabel.append(fixedCb, h('span', '', '固定展开高度'));
+
+    const autoLabel = h('label', 'bl-option');
+    const autoCb = document.createElement('input');
+    autoCb.type = 'checkbox';
+    autoCb.dataset.blAct = 'toggle-qr-height-auto';
+    autoCb.title = '按快捷回复栏内容自动撑开，适合多行排版';
+    autoLabel.append(autoCb, h('span', '', '自动高度'));
+    toggles.append(fixedLabel, autoLabel);
+
+    const row = h('div', 'bl-qr-height-row');
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.min = '20';
+    range.max = '60';
+    range.step = '1';
+    range.dataset.blAct = 'qr-height';
+    range.title = '快捷回复栏展开高度（20–60px）';
+    range.setAttribute('aria-label', '快捷回复栏展开高度');
+    const value = h('span', 'bl-qr-height-value', `${qrHeightValue(cfg.qrHeight)}px`);
+    row.append(range, value);
+    sub.append(toggles, row);
+
     box.append(
       label,
-      h('span', 'bl-option-hint', '平时收起；鼠标移到输入区或点输入框时展开。和 QR 助手的「按钮自动折叠」二选一。'),
+      h('span', 'bl-option-hint', '平时收起，鼠标移到输入区时展开；默认 30px，多行建议自动高度。和 QR 助手的「按钮自动折叠」二选一。'),
+      sub,
     );
+    syncOptionControls();
+  }
+
+  function syncOptionControls() {
+    if (!panel || !cfg) return;
+    const box = panel.querySelector('.bl-options');
+    if (!box) return;
+    const setChecked = (act, value) => {
+      const el = box.querySelector(`input[data-bl-act="${act}"]`);
+      if (el) el.checked = !!value;
+    };
+    setChecked('toggle-qr-hover', cfg.qrHoverShow);
+    setChecked('toggle-qr-height-enabled', cfg.qrHeightEnabled);
+    setChecked('toggle-qr-height-auto', cfg.qrHeightAuto);
+
+    const sub = box.querySelector('.bl-qr-height');
+    if (sub) sub.hidden = !cfg.qrHoverShow;
+    const row = box.querySelector('.bl-qr-height-row');
+    if (row) row.hidden = !cfg.qrHeightEnabled;
+    const range = box.querySelector('input[data-bl-act="qr-height"]');
+    if (range) {
+      range.value = String(qrHeightValue(cfg.qrHeight));
+      range.disabled = !cfg.qrHeightEnabled;
+    }
+    const value = box.querySelector('.bl-qr-height-value');
+    if (value) value.textContent = `${qrHeightValue(cfg.qrHeight)}px`;
   }
 
   /** 不参与分行的容器（魔杖菜单）：只列条目 + 保留/收纳 */
@@ -971,6 +1054,23 @@
       cfg.qrHoverShow = ev.target.checked;
       save();
       applyQrHoverShow();
+      syncOptionControls();
+      return;
+    }
+    if (ev.target.matches('input[data-bl-act="toggle-qr-height-enabled"]')) {
+      cfg.qrHeightEnabled = ev.target.checked;
+      if (cfg.qrHeightEnabled) cfg.qrHeightAuto = false;
+      save();
+      applyQrHoverShow();
+      syncOptionControls();
+      return;
+    }
+    if (ev.target.matches('input[data-bl-act="toggle-qr-height-auto"]')) {
+      cfg.qrHeightAuto = ev.target.checked;
+      if (cfg.qrHeightAuto) cfg.qrHeightEnabled = false;
+      save();
+      applyQrHoverShow();
+      syncOptionControls();
       return;
     }
     if (ev.target.matches('input[data-bl-act="toggle-ball"]')) {
@@ -1017,6 +1117,16 @@
     else if (act === 'break') toggleBreak(r, c);
     else if (act === 'hide') toggleHidden(key);
     else if (act === 'drop') dropKey(key);
+  }
+
+  function onPanelInput(ev) {
+    if (!ev.target.matches('input[data-bl-act="qr-height"]')) return;
+    cfg.qrHeight = qrHeightValue(ev.target.value);
+    save();
+    applyQrHoverShow();
+    if (!panel) return;
+    const value = panel.querySelector('.bl-qr-height-value');
+    if (value) value.textContent = `${cfg.qrHeight}px`;
   }
 
   function togglePanel(force) {

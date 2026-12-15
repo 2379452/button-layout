@@ -72,35 +72,25 @@
 }
 
 /* ---------- 快捷回复栏悬停显示 ----------
- * 只给 body 加一个 class，#qr--bar 自己收起来；悬停输入区或聚焦输入框时展开。
- * 不删除按钮、不改按钮结构，排版规则照常重放。 */
+ * 和毛球点心铺（Acsus-Paws-Puffs）的快捷回复隐藏方式保持一致：
+ * 平时 height: 0.1px，悬停 #send_form 时展开到固定高度或自动高度。
+ * 只给 body 加 class，不删除按钮、不改按钮结构，排版规则照常重放。 */
 body.bl-qr-hover-show #qr--bar {
     height: 0.1px;
-    min-height: 0;
-    margin-top: 0;
-    margin-bottom: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s ease;
+    transition: all 0.5s ease;
+}
+
+body.bl-qr-hover-show #send_form:hover #qr--bar:not(:empty) {
+    height: var(--bl-qr-height, 30px);
 }
 
 body.bl-qr-hover-show #qr--bar:empty {
     display: none !important;
 }
 
-body.bl-qr-hover-show #send_form:hover #qr--bar:not(:empty),
-body.bl-qr-hover-show #send_form:focus-within #qr--bar:not(:empty),
-body.bl-qr-hover-show #form_sheld:hover #qr--bar:not(:empty),
-body.bl-qr-hover-show #form_sheld:focus-within #qr--bar:not(:empty),
-body.bl-qr-hover-show #qr--bar:hover:not(:empty),
-body.bl-qr-hover-show #qr--bar:focus-within:not(:empty) {
+body.bl-qr-hover-show.bl-qr-height-auto #send_form:hover #qr--bar:not(:empty) {
     height: auto;
-    overflow: visible;
-    opacity: 1;
-    pointer-events: auto;
+    max-height: none;
 }
 
 /* 魔杖菜单只做收纳（display:none），不改结构、不动样式 */
@@ -242,6 +232,47 @@ body.bl-qr-hover-show #qr--bar:focus-within:not(:empty) {
     font-size: 11px;
     line-height: 1.5;
     opacity: 0.6;
+}
+
+.bl-qr-height {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+}
+
+.bl-qr-height[hidden],
+.bl-qr-height-row[hidden] {
+    display: none !important;
+}
+
+.bl-qr-height-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.bl-qr-height-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.bl-qr-height-row input[type="range"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 190px;
+    margin: 0;
+}
+
+.bl-qr-height-value {
+    min-width: 36px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
 }
 
 .bl-btn {
