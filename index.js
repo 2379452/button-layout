@@ -1,8 +1,8 @@
 /**
- * 按钮排版台 · Button Layout Bench v1.2.0
+ * 按钮排版台 · Button Layout Bench v1.3.0
  *
  * 入口在「魔术棒 / 扩展菜单」里。管三样东西：
- *   1) 快捷回复栏 (#qr--bar)  —— 分行、排序、收纳隐藏
+ *   1) 快捷回复栏 (#qr--bar)  —— 分行、排序、收纳隐藏、悬停显示
  *   2) 魔杖菜单   (#extensionsMenu) —— 分行、排序、收纳隐藏
  *   3) 悬浮球     —— 自动发现页面上固定悬浮的小球/小窗，逐个收纳或放回
  *
@@ -14,11 +14,12 @@
   'use strict';
 
   const EXT_ID = 'button-layout';
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   const LS_KEY = 'button-layout:config';
   const MENU_ENTRY_ID = 'bl-ext-menu-item';
   const HIDDEN_CLS = 'bl-hidden';
   const BALL_HIDDEN_CLS = 'bl-ball-hidden';
+  const QR_HOVER_CLASS = 'bl-qr-hover-show';
 
   const log = (...args) => console.debug('[按钮排版台]', ...args);
   const warn = (...args) => console.warn('[按钮排版台]', ...args);
@@ -106,6 +107,7 @@
         menu: { rows: [], hidden: [] },
       },
       balls: { hidden: [] },
+      qrHoverShow: false,
       panel: { tab: 'qr' },
     };
   }
@@ -164,6 +166,7 @@
         base.containers[id].hidden = stringList(src.hidden);
       }
       if (saved.balls) base.balls.hidden = stringList(saved.balls.hidden);
+      base.qrHoverShow = saved.qrHoverShow === true;
       if (saved.panel?.tab === 'menu' || saved.panel?.tab === 'qr' || saved.panel?.tab === 'balls') {
         base.panel.tab = saved.panel.tab;
       }
@@ -494,8 +497,14 @@
 
   /* ============================== 应用 ============================== */
 
+  function applyQrHoverShow() {
+    document.body?.classList.toggle(QR_HOVER_CLASS, !!(cfg && cfg.enabled && cfg.qrHoverShow));
+  }
+
   function applyAll() {
-    if (!cfg || !cfg.enabled || applying) return;
+    if (!cfg) return;
+    applyQrHoverShow();
+    if (!cfg.enabled || applying) return;
     applying = true;
     try {
       for (const target of Object.values(TARGETS)) applyTarget(target);
@@ -689,6 +698,9 @@
     }
     panel.append(tabs);
     panel.append(h('div', 'bl-toolbar'));
+    const options = h('div', 'bl-options');
+    options.hidden = true;
+    panel.append(options);
     listEl = h('div', 'bl-list');
     panel.append(listEl);
     panel.append(h('footer', 'bl-foot'));
@@ -746,10 +758,33 @@
       tab.classList.toggle('is-active', tab.dataset.blTab === activeTab);
     }
     renderToolbar();
+    renderOptions();
     if (activeTab === 'balls') renderBalls();
     else if (TARGETS[activeTab]?.layout) renderRowsList();
     else renderFlatList(activeTab);
     renderFooter();
+  }
+
+  function renderOptions() {
+    if (!panel) return;
+    const box = panel.querySelector('.bl-options');
+    if (!box) return;
+    const isQr = activeTab === 'qr';
+    box.hidden = !isQr;
+    box.replaceChildren();
+    if (!isQr) return;
+
+    const label = h('label', 'bl-option');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!cfg.qrHoverShow;
+    cb.dataset.blAct = 'toggle-qr-hover';
+    cb.title = '快捷回复栏平时收起，悬停输入区或聚焦输入框时展开';
+    label.append(cb, h('span', '', '快捷回复栏：悬停时显示'));
+    box.append(
+      label,
+      h('span', 'bl-option-hint', '平时收起；鼠标移到输入区或点输入框时展开。和 QR 助手的「按钮自动折叠」二选一。'),
+    );
   }
 
   /** 不参与分行的容器（魔杖菜单）：只列条目 + 保留/收纳 */
@@ -932,6 +967,12 @@
       toggleHidden(ev.target.dataset.blKey);
       return;
     }
+    if (ev.target.matches('input[data-bl-act="toggle-qr-hover"]')) {
+      cfg.qrHoverShow = ev.target.checked;
+      save();
+      applyQrHoverShow();
+      return;
+    }
     if (ev.target.matches('input[data-bl-act="toggle-ball"]')) {
       toggleBall(ev.target.dataset.blKey);
       return;
@@ -1067,6 +1108,12 @@
     apply: applyAll,
     save,
     getConfig: () => cfg,
+    setQrHoverShow(value) {
+      cfg.qrHoverShow = !!value;
+      save();
+      applyQrHoverShow();
+      if (panel && !panel.hidden) renderPanel();
+    },
     snapshot(id) {
       const got = collect(TARGETS[id]);
       return (got?.items || []).map((el) => ({ key: keyOf(el), text: textOf(el), hidden: el.classList.contains(HIDDEN_CLS) }));

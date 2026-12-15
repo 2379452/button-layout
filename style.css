@@ -71,6 +71,38 @@
     pointer-events: none;
 }
 
+/* ---------- 快捷回复栏悬停显示 ----------
+ * 只给 body 加一个 class，#qr--bar 自己收起来；悬停输入区或聚焦输入框时展开。
+ * 不删除按钮、不改按钮结构，排版规则照常重放。 */
+body.bl-qr-hover-show #qr--bar {
+    height: 0.1px;
+    min-height: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+}
+
+body.bl-qr-hover-show #qr--bar:empty {
+    display: none !important;
+}
+
+body.bl-qr-hover-show #send_form:hover #qr--bar:not(:empty),
+body.bl-qr-hover-show #send_form:focus-within #qr--bar:not(:empty),
+body.bl-qr-hover-show #form_sheld:hover #qr--bar:not(:empty),
+body.bl-qr-hover-show #form_sheld:focus-within #qr--bar:not(:empty),
+body.bl-qr-hover-show #qr--bar:hover:not(:empty),
+body.bl-qr-hover-show #qr--bar:focus-within:not(:empty) {
+    height: auto;
+    overflow: visible;
+    opacity: 1;
+    pointer-events: auto;
+}
+
 /* 魔杖菜单只做收纳（display:none），不改结构、不动样式 */
 
 /* ---------- 面板 ---------- */
@@ -173,6 +205,43 @@
     flex-wrap: wrap;
     gap: 6px;
     padding: 0 12px 8px;
+}
+
+.bl-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 0 12px 8px;
+}
+
+.bl-options[hidden] {
+    display: none !important;
+}
+
+.bl-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    opacity: 0.85;
+    cursor: pointer;
+}
+
+.bl-option:hover {
+    opacity: 1;
+}
+
+.bl-option input {
+    margin: 0;
+    cursor: pointer;
+}
+
+.bl-option-hint {
+    flex: 1 1 100%;
+    font-size: 11px;
+    line-height: 1.5;
+    opacity: 0.6;
 }
 
 .bl-btn {
@@ -426,6 +495,10 @@
     .bl-check input {
         width: 18px;
         height: 18px;
+    }
+
+    .bl-option {
+        min-height: 40px;
     }
 
     .bl-foot {

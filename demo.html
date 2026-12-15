@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>按钮排版台 · demo</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        body {
+            margin: 0;
+            padding: 16px;
+            background: #1b1d26;
+            color: #eaeaf2;
+            font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+            font-size: 13px;
+        }
+        h2 { font-size: 13px; opacity: .6; font-weight: 600; margin: 18px 0 8px; letter-spacing: .06em; }
+        #send_form { width: 100%; }
+        #send_textarea {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 42px;
+            margin-top: 6px;
+            padding: 6px 8px;
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 8px;
+            background: #232734;
+            color: inherit;
+            font: inherit;
+            resize: vertical;
+        }
+        #qr--bar {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 4px;
+            opacity: .85;
+        }
+        #qr--bar > .qr--buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 5px;
+            width: 100%;
+        }
+        .qr--button {
+            border: 1px solid rgba(255,255,255,.2);
+            border-radius: 10px;
+            padding: 3px 9px;
+            cursor: pointer;
+        }
+        #extensionsMenuButton { font-size: 18px; cursor: pointer; background: none; border: 0; color: inherit; }
+        #extensionsMenu {
+            display: flex;
+            flex-flow: column;
+            width: 320px;
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 10px;
+            padding: 2px;
+        }
+        .extension_container { display: contents; }
+        #extensionsMenu > .extension_container > div,
+        #extensionsMenu > div:not(.extension_container) {
+            display: flex;
+            column-gap: 10px;
+            padding: 5px;
+            cursor: pointer;
+        }
+        .demo-ball {
+            position: fixed;
+            bottom: 24px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            z-index: 9000;
+            background: #333a4d;
+            color: #cfd6ea;
+            font-size: 12px;
+            box-shadow: 0 6px 18px rgba(0,0,0,.4);
+        }
+        #ball-a { right: 24px; }
+        #ball-b { right: 84px; }
+        #out { white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.7; }
+        .pass { color: #7fe0a0; }
+        .fail { color: #ff8a8a; }
+    </style>
+</head>
+<body>
+    <h2>模拟：输入框上方的快捷回复栏</h2>
+    <form id="send_form">
+        <div id="qr--bar">
+            <div class="qr--buttons"><div class="qr--button">滚动至最新</div></div>
+            <div class="qr--buttons">
+                <div class="qr--button">重新读取初始变量</div>
+                <div class="qr--button">重新处理变量</div>
+            </div>
+            <div class="qr--buttons">
+                <div class="qr--button">战斗目录</div>
+                <div class="qr--button">行动选项</div>
+                <div class="qr--button">命定论坛</div>
+            </div>
+        </div>
+        <textarea id="send_textarea" rows="1" aria-label="模拟输入框"></textarea>
+    </form>
+
+    <h2>模拟：魔杖按钮与菜单</h2>
+    <button id="extensionsMenuButton" title="扩展">🪄</button>
+    <div id="extensionsMenu">
+        <div class="extension_container"><div>展开悬浮球</div></div>
+        <div class="extension_container"><div>预设缝合台</div></div>
+        <div class="extension_container">
+            <div>数据银行</div>
+            <div>提示词检查器</div>
+        </div>
+    </div>
+
+    <h2>模拟：悬浮球</h2>
+    <div class="demo-ball" id="ball-a" title="收纳盒">🧺</div>
+    <div class="demo-ball" id="ball-b" title="缝合台">✂</div>
+
+    <h2>断言结果</h2>
+    <div id="out">运行中…</div>
+
+    <script>
+        // —— 假酒馆环境 ——
+        try {
+            localStorage.removeItem('button-layout:config'); // 每次从干净状态开始
+        } catch {}
+        window.extension_settings = {};
+        window.SillyTavern = {
+            getContext: () => ({
+                extension_settings: window.extension_settings,
+                saveSettingsDebounced: () => {},
+            }),
+        };
+    </script>
+    <script src="index.js"></script>
+    <script>
+        // 模拟酒馆 popup-menu.js 的开关逻辑：只看 menu.style.display 是不是 'none'
+        document.getElementById('extensionsMenuButton').addEventListener('click', () => {
+            const menu = document.getElementById('extensionsMenu');
+            menu.style.display = menu.style.display === 'none' ? '' : 'none';
+        });
+
+        const out = document.getElementById('out');
+        const lines = [];
+        let failed = 0;
+
+        function check(name, ok, detail) {
+            lines.push((ok ? '✔ ' : '✘ ') + name + (detail ? '  → ' + detail : ''));
+            if (!ok) failed += 1;
+        }
+
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const qrRoot = () => document.querySelector('#qr--bar');
+        const qrButtons = () => [...document.querySelectorAll('#qr--bar .qr--button')];
+        const breaks = () => document.querySelectorAll('#qr--bar > .bl-break').length;
+        const byOrder = () =>
+            qrButtons()
+                .map((el) => ({ text: el.textContent.trim(), order: Number(el.style.order || 0), parent: el.parentElement.className }))
+                .sort((a, b) => a.order - b.order);
+
+        const EXPECT = '滚动至最新|重新读取初始变量|重新处理变量|战斗目录|行动选项|命定论坛';
+
+        async function run() {
+            const BL = window.ButtonLayout;
+            await sleep(60);
+
+            /* ---------- 不设规则时完全不动 DOM ---------- */
+            check('未设规则时不接管', !qrRoot().classList.contains('bl-qr-layout') && breaks() === 0);
+            check(
+                '按钮始终留在自己的 qr--buttons 容器里',
+                qrButtons().every((el) => el.parentElement.classList.contains('qr--buttons')),
+            );
+
+            const baseline = BL.baseline('qr');
+            check('基线按原分组生成', baseline.length === 3 && baseline[1].length === 2, JSON.stringify(baseline.map((r) => r.length)));
+
+            const keys = BL.snapshot('qr').map((x) => x.key);
+            check('抓到 6 个按钮', keys.length === 6, keys.join(' | '));
+
+            /* ---------- 一键并排 ---------- */
+            BL.setRows('qr', [keys]);
+            await sleep(60);
+            check('一键并排后没有断行', breaks() === 0, 'breaks=' + breaks());
+            check('一键并排后顺序正确', byOrder().map((b) => b.text).join('|') === EXPECT, byOrder().map((b) => b.text).join('|'));
+            check('排布靠 flex order，没有移动节点', qrButtons().every((el) => el.parentElement.classList.contains('qr--buttons')));
+
+            /* ---------- 分成两行 ---------- */
+            BL.setRows('qr', [keys.slice(0, 4), keys.slice(4)]);
+            await sleep(60);
+            const seq = byOrder();
+            check('分成两行：只有一个断行占位', breaks() === 1, 'breaks=' + breaks());
+            check('两行顺序正确', seq.map((b) => b.text).join('|') === EXPECT, seq.map((b) => b.text).join('|'));
+            const breakOrder = Number(document.querySelector('#qr--bar > .bl-break').style.order);
+            check(
+                '断行占位落在两行之间',
+                seq[3].order < breakOrder && breakOrder < seq[4].order,
+                JSON.stringify({ a: seq[3].order, br: breakOrder, b: seq[4].order }),
+            );
+
+            /* ---------- 酒馆助手重建按钮：重放 ---------- */
+            const bar = qrRoot();
+            bar.innerHTML = `
+                <div class="qr--buttons"><div class="qr--button">滚动至最新</div></div>
+                <div class="qr--buttons"><div class="qr--button">重新读取初始变量</div><div class="qr--button">重新处理变量</div></div>
+                <div class="qr--buttons"><div class="qr--button">战斗目录</div><div class="qr--button">行动选项</div><div class="qr--button">命定论坛</div></div>
+            `;
+            await sleep(180);
+            check('重建后自动重放', breaks() === 1 && byOrder().map((b) => b.text).join('|') === EXPECT, byOrder().map((b) => b.text).join('|'));
+
+            /* ---------- 幽灵按钮：被销毁的按钮不该被重新摆出来 ---------- */
+            document.querySelectorAll('#qr--bar .qr--buttons')[0].remove(); // 模拟酒馆助手销毁自己的容器
+            await sleep(180);
+            check(
+                '被销毁的按钮不会复活',
+                qrButtons().length === 5 && !qrButtons().some((el) => el.textContent.trim() === '滚动至最新'),
+                '剩余 ' + qrButtons().length + ' 个',
+            );
+            bar.innerHTML = `
+                <div class="qr--buttons"><div class="qr--button">滚动至最新</div></div>
+                <div class="qr--buttons"><div class="qr--button">重新读取初始变量</div><div class="qr--button">重新处理变量</div></div>
+                <div class="qr--buttons"><div class="qr--button">战斗目录</div><div class="qr--button">行动选项</div><div class="qr--button">命定论坛</div></div>
+            `;
+            await sleep(180);
+
+            /* ---------- 部分收纳 ---------- */
+            BL.getConfig().containers.qr.hidden = [keys[0]];
+            BL.save();
+            BL.apply();
+            await sleep(40);
+            const target0 = qrButtons().find((el) => el.textContent.trim() === '滚动至最新');
+            const others = qrButtons().filter((el) => el !== target0);
+            check('部分收纳：目标被藏', target0.classList.contains('bl-hidden') && getComputedStyle(target0).display === 'none');
+            check('部分收纳：其余保留', others.every((el) => !el.classList.contains('bl-hidden')), '共 ' + others.length + ' 个未受影响');
+            const savedRaw = localStorage.getItem('button-layout:config');
+            const savedCfg = savedRaw ? JSON.parse(savedRaw) : null;
+            check(
+                '收纳后写进本地存档（刷新不丢）',
+                Boolean(savedCfg && savedCfg.containers.qr.hidden.length === 1 && savedCfg.containers.qr.rows.length === 2),
+            );
+
+            /* ---------- 魔杖菜单：只收纳，不分行 ---------- */
+            const menuKeys = BL.snapshot('menu').map((x) => x.key);
+            check('菜单抓到 4 个入口（自带的「按钮排版」不算）', menuKeys.length === 4, menuKeys.map((k) => k.replace(/^[^:]+:/, '')).join(' | '));
+            BL.setRows('menu', [menuKeys]);
+            await sleep(60);
+            check('魔杖菜单不建行', document.querySelectorAll('#extensionsMenu > .bl-row').length === 0);
+            check('魔杖菜单保持原生一列', getComputedStyle(document.querySelector('#extensionsMenu')).flexDirection === 'column');
+
+            BL.getConfig().containers.menu.hidden = [menuKeys[0]];
+            BL.apply();
+            await sleep(40);
+            const menuItems = [
+                ...document.querySelectorAll(
+                    '#extensionsMenu > .extension_container > *, #extensionsMenu > div:not(.extension_container)',
+                ),
+            ].filter((el) => el.id !== 'bl-ext-menu-item');
+            check(
+                '菜单部分收纳：藏一个留三个',
+                menuItems.filter((el) => el.classList.contains('bl-hidden')).length === 1 &&
+                    menuItems.filter((el) => !el.classList.contains('bl-hidden')).length === 3,
+                menuItems.length + ' 个入口',
+            );
+
+            /* ---------- 悬浮球 ---------- */
+            const balls = BL.scanBalls();
+            check('扫到 2 个悬浮球', balls.length === 2, balls.map((b) => b.label).join(' | '));
+            BL.hideBall(balls[0].key);
+            await sleep(30);
+            const ballA = document.getElementById('ball-a');
+            const ballB = document.getElementById('ball-b');
+            check('收纳球 A', getComputedStyle(ballA).visibility === 'hidden', getComputedStyle(ballA).visibility);
+            check('球 B 保留', getComputedStyle(ballB).visibility === 'visible', getComputedStyle(ballB).visibility);
+            check('收纳不改变盒子尺寸', ballA.getBoundingClientRect().width === 44, String(ballA.getBoundingClientRect().width));
+            BL.restoreAllBalls();
+            await sleep(30);
+            check('全部放回', getComputedStyle(ballA).visibility === 'visible' && getComputedStyle(ballB).visibility === 'visible');
+
+            /* ---------- 快捷回复栏悬停显示 ---------- */
+            const textarea = document.querySelector('#send_textarea');
+            document.activeElement?.blur?.();
+            BL.setQrHoverShow(true);
+            await sleep(300);
+            const savedHover = (() => {
+                try {
+                    return JSON.parse(localStorage.getItem('button-layout:config') || 'null')?.qrHoverShow === true;
+                } catch {
+                    return false;
+                }
+            })();
+            check('悬停显示开关写入本地存档', savedHover);
+            check(
+                '开启后快捷回复栏默认收起',
+                document.body.classList.contains('bl-qr-hover-show') && getComputedStyle(qrRoot()).opacity === '0',
+                getComputedStyle(qrRoot()).opacity,
+            );
+            textarea.focus();
+            await sleep(300);
+            check(
+                '聚焦输入框时快捷回复栏展开',
+                getComputedStyle(qrRoot()).opacity === '1',
+                getComputedStyle(qrRoot()).opacity,
+            );
+            textarea.blur();
+            await sleep(300);
+            check(
+                '离开输入框后快捷回复栏收起',
+                getComputedStyle(qrRoot()).opacity === '0',
+                getComputedStyle(qrRoot()).opacity,
+            );
+            BL.setQrHoverShow(false);
+            await sleep(30);
+            check(
+                '关闭悬停显示后快捷回复栏常驻',
+                !document.body.classList.contains('bl-qr-hover-show') && Number(getComputedStyle(qrRoot()).opacity) > 0,
+                getComputedStyle(qrRoot()).opacity,
+            );
+
+            /* ---------- 还原 ---------- */
+            BL.reset('qr');
+            await sleep(60);
+            check('还原后没有断行占位', breaks() === 0);
+            check('还原后不再接管', !qrRoot().classList.contains('bl-qr-layout'));
+            check('还原后按钮仍在页面里', qrButtons().length === 6);
+
+            /* ---------- 入口与菜单开关 ---------- */
+            BL.open();
+            await sleep(60);
+            check('打开面板会收起魔杖菜单', document.querySelector('#extensionsMenu').style.display === 'none');
+            const hoverToggle = document.querySelector('input[data-bl-act="toggle-qr-hover"]');
+            check('面板里有悬停显示开关', !!hoverToggle && hoverToggle.checked === false);
+            if (hoverToggle) {
+                hoverToggle.click();
+                await sleep(40);
+                check(
+                    '面板开关能打开悬停显示',
+                    BL.getConfig().qrHoverShow === true && document.body.classList.contains('bl-qr-hover-show'),
+                );
+                hoverToggle.click();
+                await sleep(40);
+                check(
+                    '面板开关能关闭悬停显示',
+                    BL.getConfig().qrHoverShow === false && !document.body.classList.contains('bl-qr-hover-show'),
+                );
+            }
+            BL.close();
+            document.getElementById('extensionsMenuButton').click();
+            await sleep(40);
+            check(
+                '点魔法棒还能正常打开菜单（不被我们锁死）',
+                document.querySelector('#extensionsMenu').style.display !== 'none',
+            );
+
+            out.innerHTML = lines
+                .map((line) => '<span class="' + (line.startsWith('✔') ? 'pass' : 'fail') + '">' + line + '</span>')
+                .join('\n');
+            document.title = (failed ? 'FAIL' : 'PASS') + ' · 按钮排版台';
+            window.__BL_RESULT__ = failed ? 'FAIL' : 'PASS';
+        }
+
+        window.addEventListener('error', (ev) => {
+            window.__BL_RESULT__ = 'ERROR: ' + ev.message;
+            out.textContent = '脚本异常：' + ev.message;
+        });
+
+        run().catch((err) => {
+            window.__BL_RESULT__ = 'THROW: ' + err.message;
+            out.textContent = '测试抛错：' + (err && err.stack ? err.stack : err);
+        });
+    </script>
+</body>
+</html>
