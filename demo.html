@@ -201,6 +201,13 @@
                 seq[3].order < breakOrder && breakOrder < seq[4].order,
                 JSON.stringify({ a: seq[3].order, br: breakOrder, b: seq[4].order }),
             );
+            const breakNode = document.querySelector('#qr--bar > .bl-break');
+            BL.apply();
+            await sleep(60);
+            check(
+                '重复应用排版不会重建断行占位',
+                breaks() === 1 && document.querySelector('#qr--bar > .bl-break') === breakNode,
+            );
 
             /* ---------- 酒馆助手重建按钮：重放 ---------- */
             const bar = qrRoot();
@@ -376,6 +383,21 @@
                         && !document.body.classList.contains('bl-qr-height-auto'),
                 );
             }
+            /* ---------- 点击稳定性：排版重放不应反复重建面板 DOM ---------- */
+            const stableCb = document.querySelector('.bl-list input[data-bl-act="toggle-hidden"]');
+            let listMutations = 0;
+            const listObserver = new MutationObserver((rs) => {
+                listMutations += rs.length;
+            });
+            const listNode = document.querySelector('.bl-list');
+            listObserver.observe(listNode, { childList: true, subtree: true });
+            await sleep(300);
+            listObserver.disconnect();
+            check(
+                '面板不会因排版重放被反复重建（方框才能点得中）',
+                listMutations === 0 && !!stableCb && stableCb.isConnected,
+                'mutations=' + listMutations,
+            );
             BL.close();
             document.getElementById('extensionsMenuButton').click();
             await sleep(40);

@@ -1,5 +1,5 @@
 /**
- * 按钮排版台 · Button Layout Bench v1.3.1
+ * 按钮排版台 · Button Layout Bench v1.3.2
  *
  * 入口在「魔术棒 / 扩展菜单」里。管三样东西：
  *   1) 快捷回复栏 (#qr--bar)  —— 分行、排序、收纳隐藏、悬停显示
@@ -14,7 +14,7 @@
   'use strict';
 
   const EXT_ID = 'button-layout';
-  const VERSION = '1.3.1';
+  const VERSION = '1.3.2';
   const LS_KEY = 'button-layout:config';
   const MENU_ENTRY_ID = 'bl-ext-menu-item';
   const HIDDEN_CLS = 'bl-hidden';
@@ -290,10 +290,11 @@
   }
 
   function applyQrOrder(root, items, conf) {
-    // 先清掉上一次的排布痕迹
-    for (const el of root.querySelectorAll(':scope > .bl-break')) el.remove();
+    const oldBreaks = Array.from(root.querySelectorAll(':scope > .bl-break'));
 
     if (!conf.rows.length) {
+      // 只在确实有排布痕迹时才动 DOM，避免无意义的 childList 变化
+      for (const el of oldBreaks) el.remove();
       root.classList.remove('bl-qr-layout');
       for (const el of items) el.style.removeProperty('order');
       return;
@@ -302,18 +303,29 @@
     const rows = buildRows(items, conf);
     root.classList.add('bl-qr-layout');
 
-    // 只改 flex order + 插断行占位，绝不把按钮搬出它自己的容器：
+    // 只改 flex order + 断行占位，绝不把按钮搬出它自己的容器：
     // 酒馆助手按"清空自己的子容器"来销毁按钮，节点被搬走就会变成关不掉的幽灵按钮。
+    // 断行占位要复用它已有的节点，只增删差额：以前每次先全删再重加，
+    // MutationObserver 会因此反复收到 childList 变化，导致每帧 applyAll + renderPanel，
+    // 面板里的勾选框每帧都被替换，鼠标按下和抬起落在不同节点上，点击就全没反应了。
     let seq = 0;
+    let breakIdx = 0;
     rows.forEach((row, r) => {
-      for (const el of row) el.style.order = String(seq++);
-      if (r < rows.length - 1) {
-        const br = document.createElement('div');
+      for (const el of row) {
+        const order = String(seq++);
+        if (el.style.order !== order) el.style.order = order;
+      }
+      if (r === rows.length - 1) return;
+      let br = oldBreaks[breakIdx++];
+      if (!br) {
+        br = document.createElement('div');
         br.className = 'bl-break';
-        br.style.order = String(seq++);
         root.append(br);
       }
+      const order = String(seq++);
+      if (br.style.order !== order) br.style.order = order;
     });
+    for (let i = breakIdx; i < oldBreaks.length; i++) oldBreaks[i].remove();
   }
 
   function applyTarget(target) {
@@ -1173,6 +1185,9 @@
     const observer = new MutationObserver((records) => {
       for (const record of records) {
         if (record.type !== 'childList') continue;
+        // 自己插/删的零高断行占位不算页面变化，否则会触发自我重排
+        const changed = [...record.addedNodes, ...record.removedNodes];
+        if (changed.length && changed.every((n) => n.nodeType === 1 && n.classList.contains('bl-break'))) continue;
         if (roots().some((root) => root.contains(record.target))) {
           schedule();
           return;
